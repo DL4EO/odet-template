@@ -5,7 +5,7 @@ Scripts the packaging [`Makefile`](../Makefile) calls when it publishes a run an
 | File | What it is for |
 |------|----------------|
 | `publish.sh` | Copies `config.json` and `best_*.pth` from a run into `deploy/app/`, writes `description.json`, and appends a log under `deploy/logs/` |
-| `generate_description.py` | Builds the Geo Process describe payload from the published config. `name` and `version` come from `IMAGE_REF` and `IMAGE_VERSION` in the deploy Makefile |
+| `generate_description.py` | Builds the Geo Process describe payload from the published config. `name` and `version` come from `IMAGE_REF` and `IMAGE_VERSION` in the deploy Makefile. Overlap comes from `production.overlap_pixels`. Optimal tile size comes from `preprocessing.target_size` |
 | `test.sh` | Health check, then `POST /api/v1/process` with `TEST_IMAGE` (default `deploy/data/tile.jpg`) |
 | `test_error.sh` | Posts an empty tile to exercise the error path |
 | `overlay_geojson.py` | Draws `data/result.json` onto the sample image |

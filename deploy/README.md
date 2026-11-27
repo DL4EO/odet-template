@@ -24,7 +24,7 @@ make publish
 make publish EXPERIMENT=runs/rotated_rtmdet/<timestamp> CHECKPOINT=best_mAP_0.50.pth
 ```
 
-That writes `app/config.json`, `app/weights/model.pth`, and `app/description.json`. The image will serve whatever `production` block is in that config (score floor, NMS, tiling). Edit those fields in the training recipe, then publish again.
+That writes `app/config.json`, `app/weights/model.pth`, and `app/description.json`. The image serves the published `production` block (score floor, NMS, sliding window). `description.json` takes `requirements.overlap_size` from `production.overlap_pixels` and `requirements.tile_size.optimal` from `preprocessing.target_size`. Ground resolution stays on each request. It is not a field of the recipe. Edit the recipe, then publish again.
 
 ## 2. Build the image
 

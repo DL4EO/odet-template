@@ -18,13 +18,15 @@ if str(_REPO_ROOT) not in sys.path:
 from oriented_det.data.dota_classes import DOTA_V1_CLASS_SET  # noqa: E402
 
 
-# Stable Geo Process API fragments (input/output/definitions/links) — not derived from training.
+# Stable Geo Process API fragments. tile_size.optimal and overlap_size are
+# replaced from the published config in _apply_config_requirements.
+# resolution is metres per pixel on the request, not a training field.
 _GEO_PROCESS_STATIC: Dict[str, Any] = {
     "family": "object-detection",
     "requirements": {
         "tile_size": {"optimal": 1024, "min": 64, "max": 4096},
         "resolution": {"optimal": 0.5, "min": 0.1, "max": 2.0},
-        "overlap_size": 32,
+        "overlap_size": 200,
         "number_of_images": 1,
         "apply_fusion": "SELECT_BASED_ON_AREA",
         "max_concurrent_requests": 1,
@@ -296,7 +298,48 @@ def build_description_document(
         },
     }
     _deep_merge_dict(doc, json.loads(json.dumps(_GEO_PROCESS_STATIC)))
+    _apply_config_requirements(doc, cfg)
     return doc
+
+
+def _canvas_side(value: Any) -> Optional[int]:
+    """Square side of preprocessing.target_size. A pair uses the longer side."""
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, (int, float)):
+        return int(value)
+    if isinstance(value, (list, tuple)):
+        sides = [int(v) for v in value if isinstance(v, (int, float)) and not isinstance(v, bool)]
+        if sides:
+            return max(sides)
+    return None
+
+
+def _apply_config_requirements(doc: Dict[str, Any], cfg: Mapping[str, Any]) -> None:
+    """Fill describe requirements from the published recipe.
+
+    overlap_size is production.overlap_pixels (inference window). When that
+    field is null the runtime uses 200, which is the static default.
+    tile_size.optimal is preprocessing.target_size, the canvas
+    production.stick_to_model_canvas keeps. Resolution stays the API range:
+    each request sends its own metres per pixel.
+    """
+    requirements = doc.setdefault("requirements", {})
+    production = cfg.get("production") if isinstance(cfg.get("production"), Mapping) else {}
+    preprocessing = cfg.get("preprocessing") if isinstance(cfg.get("preprocessing"), Mapping) else {}
+
+    overlap = production.get("overlap_pixels") if isinstance(production, Mapping) else None
+    if isinstance(overlap, (int, float)) and not isinstance(overlap, bool):
+        requirements["overlap_size"] = int(overlap)
+
+    side = _canvas_side(preprocessing.get("target_size") if isinstance(preprocessing, Mapping) else None)
+    if side is None:
+        return
+    tile_size = requirements.get("tile_size")
+    if not isinstance(tile_size, dict):
+        tile_size = {"min": 64, "max": 4096}
+        requirements["tile_size"] = tile_size
+    tile_size["optimal"] = side
 
 
 def _deep_merge_dict(base: Dict[str, Any], overlay: Mapping[str, Any]) -> None:
