@@ -1,0 +1,24 @@
+{
+  "dataset": {
+    "format": "airbus_playground",
+    "data_root": "/path/to/tiles",
+    "annotations_file": "annotations.csv",
+    "split_file": "split.csv",
+    "ignore_labels": [
+      "_confuser"
+    ],
+    "allowed_classes": [
+      "object"
+    ],
+    "map_labels": {
+      "raw label": "object"
+    },
+    "overlap": 256,
+    "difficult_strategy": "keep",
+    "filter_empty_gt": true
+  },
+  "preprocessing": {
+    "normalize_mean": [0.307941, 0.311986, 0.297761],
+    "normalize_std": [0.192315, 0.187769, 0.181551]
+  }
+}

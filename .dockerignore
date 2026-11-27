@@ -1,0 +1,9 @@
+.git
+.venv
+runs
+predictions
+pretrained
+export/onnx
+export/onnx.zip
+deploy/logs
+**/.DS_Store

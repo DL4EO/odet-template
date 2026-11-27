@@ -1,0 +1,44 @@
+{
+  "_base_": [
+    "@odet:configs/rotated_rtmdet/dota_le90_3x_s.json",
+    "../_base_/datasets/example.json",
+    "@odet:configs/_base_/augmentation.json"
+  ],
+  "enable_albumentation": true,
+  "dataset": {
+    "train_tiles_dir": null,
+    "val_tiles_dir": null,
+    "test_tiles_dir": null,
+    "train_tiles_dirs": null,
+    "val_tiles_dirs": null
+  },
+  "data_loader": {
+    "batch_size": 8
+  },
+  "preprocessing": {
+    "resize_mode": "fixed",
+    "target_size": [1024, 1024],
+    "enable_flip_diagonal": true,
+    "enable_mosaic": false,
+    "enable_random_rotate": true,
+    "random_rotate_prob": 0.5,
+    "random_rotate_angle_range": 180,
+    "random_rotate_rect_labels": null
+  },
+  "checkpoint": {
+    "load_from_checkpoint": "hf://rotated_rtmdet_dota_le90_3x",
+    "load_exclude_prefixes": ["head.rtm_cls"]
+  },
+  "production": {
+    "score_threshold": 0.45,
+    "per_class_score_threshold": {
+      "object": 0.45
+    },
+    "final_nms_iou_threshold": 0.1,
+    "max_detections_per_image": 2000,
+    "overlap_pixels": 256,
+    "ignore_margin_pixels": 128,
+    "use_first_image_canvas": false,
+    "stick_to_model_canvas": true
+  }
+}

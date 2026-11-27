@@ -1,0 +1,2 @@
+# Convenience shim: same as requirements-deploy.txt (see deploy/README.md).
+-r requirements-deploy.txt

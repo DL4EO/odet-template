@@ -1,0 +1,8 @@
+{
+  "organization": "Your Organization",
+  "email": "you@example.com",
+  "author": "Your Name",
+  "capabilities": {
+    "disclaimer": "Optional disclaimer merged over the auto-generated text."
+  }
+}
