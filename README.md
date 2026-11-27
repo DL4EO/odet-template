@@ -1,6 +1,6 @@
 # odet-template
 
-Template for a product on [oriented-det](https://github.com/DL4EO/oriented-det). Copy this directory to `odet-<product>` and edit the dataset path and class list. The framework stays a Python module you update on its own. This repository is licensed under the Apache License 2.0 ([LICENSE](LICENSE)), the same license as oriented-det. This repo does three things with that module:
+Template for a product on [oriented-det](https://github.com/DL4EO/oriented-det). Copy this directory to `odet-<product>` and edit the dataset path and class list. Install the framework as a package and upgrade that package on its own. An editable checkout is only for work on oriented-det itself. This repository is licensed under the Apache License 2.0 ([LICENSE](LICENSE)), the same license as oriented-det. This repo does three things with that module:
 
 1. **Fine-tune** — recipes in `configs/`, checkpoints in `runs/`, scores in `predictions/`.
 2. **Export** — ONNX for ONNX Runtime, written under `export/onnx/`.
@@ -47,9 +47,9 @@ sudo apt install direnv
 #   eval "$(direnv hook bash)"
 ```
 
-### Module in this repo
+### Package in this repo
 
-This creates `.venv` here and installs oriented-det into it. Upgrade the module later with the same `uv pip install -e` line after you pull the framework.
+This is the usual setup. It creates `.venv` here and installs oriented-det into it as a package. Upgrade later with the same `uv pip install` line.
 
 ```bash
 cd /path/to/odet-template
@@ -58,21 +58,35 @@ uv venv --python 3.12
 source .venv/bin/activate
 uv pip install "torch>=2.4.0" "torchvision>=0.19.0" \
   --index-url https://download.pytorch.org/whl/cu128
-uv pip install -e "/path/to/oriented-det[albumentations,export]"
+uv pip install "oriented-det[albumentations,export]"
 direnv allow
 ```
 
 Use the CPU wheel index when this machine has no CUDA. `[albumentations,export]` matches the starter recipe (albumentations on) and `make export-onnx`.
 
-An editable install keeps Hub weights in that checkout’s `pretrained/` directory (`hf://rotated_rtmdet_dota_le90_3x` downloads there on first train). A non-editable wheel stores them in `pretrained/` next to the installed package. Either way, `ORIENTED_DET_PRETRAINED_DIR` moves the cache.
+To install a checkout as a package, without following later edits in that tree, drop the index and point at the directory:
 
-The Docker build does not install from the venv. It copies the framework source from `ORIENTED_DET_ROOT` (default `../oriented-det`). Keep that checkout on disk even when `.venv` lives in this repo.
+```bash
+uv pip install "/path/to/oriented-det[albumentations,export]"
+```
 
-### Checkout venv
+A package install stores Hub weights in `pretrained/` next to the installed package. `hf://rotated_rtmdet_dota_le90_3x` downloads there on first train. `ORIENTED_DET_PRETRAINED_DIR` moves that cache.
 
-If oriented-det already has `.venv` with an editable install, leave it there. [`.envrc`](.envrc) uses `../oriented-det/.venv` when this repo has no `.venv` of its own. Point elsewhere with `export ORIENTED_DET_ROOT=/path/to/oriented-det` before `cd` here.
+The Docker build does not use this venv. It runs `pip install --upgrade oriented-det` inside the image, so a rebuild picks up the current package. A checkout is not required to build the image.
 
-`direnv allow` once per clone. After that, `cd` into the repo loads the venv and sets `ORIENTED_DET_PROJECT_ROOT` to this directory, so `runs/` and `predictions/` are written here.
+### Editable checkout
+
+Use this when you are changing oriented-det and want this product to see those edits immediately:
+
+```bash
+uv pip install -e "/path/to/oriented-det[albumentations,export]"
+```
+
+Hub weights then land in that checkout’s `pretrained/` directory.
+
+If that checkout already has its own `.venv`, you can skip the venv in this repo. [`.envrc`](.envrc) uses `../oriented-det/.venv` when `.venv` is absent here. Point elsewhere with `export ORIENTED_DET_ROOT=/path/to/oriented-det` before `cd` here.
+
+`direnv allow` once per clone, for either install. After that, `cd` into the repo loads the venv and sets `ORIENTED_DET_PROJECT_ROOT` to this directory, so `runs/` and `predictions/` are written here.
 
 ```bash
 make check-install
@@ -91,4 +105,4 @@ make publish
 make export-onnx EXPERIMENT=runs/rotated_rtmdet/<timestamp>
 ```
 
-`make publish` fills `deploy/app/` from the newest run. `make -C deploy build` then generates the image from `ORIENTED_DET_ROOT` and that published tree. Copy a tile to `deploy/data/tile.jpg` (or pass `TEST_IMAGE=`) before `make -C deploy test`.
+`make publish` fills `deploy/app/` from the newest run. `make -C deploy build` then generates the image, installing the oriented-det package from the index and copying that published tree. Copy a tile to `deploy/data/tile.jpg` (or pass `TEST_IMAGE=`) before `make -C deploy test`.

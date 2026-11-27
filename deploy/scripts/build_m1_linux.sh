@@ -6,7 +6,6 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-ORIENTED_DET_ROOT="${ORIENTED_DET_ROOT:-$(cd "$REPO_ROOT/../oriented-det" 2>/dev/null && pwd)}"
 
 echo "Building Docker image for Linux AMD64 (context: $REPO_ROOT)"
 echo ""
@@ -33,12 +32,8 @@ IMAGE_TAG="${1:-oriented-det-finetune:0.1.0}"
 
 echo "Image: $IMAGE_TAG"
 echo "Platform: linux/amd64"
+echo "Framework: pip install --upgrade oriented-det"
 echo ""
-
-if [[ ! -f "${ORIENTED_DET_ROOT}/pyproject.toml" ]]; then
-    echo "Error: missing ${ORIENTED_DET_ROOT}/pyproject.toml (set ORIENTED_DET_ROOT)"
-    exit 1
-fi
 
 cd "$REPO_ROOT"
 docker buildx build \
@@ -46,7 +41,6 @@ docker buildx build \
     --rm \
     -f deploy/Dockerfile \
     -t "$IMAGE_TAG" \
-    --build-context "oriented-det=${ORIENTED_DET_ROOT}" \
     --load \
     .
 

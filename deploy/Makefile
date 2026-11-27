@@ -2,8 +2,6 @@
 
 # Repository root (parent of deploy/)
 REPO_ROOT := $(abspath $(CURDIR)/..)
-# Independent oriented-det checkout (override: ORIENTED_DET_ROOT=/path/to/oriented-det)
-ORIENTED_DET_ROOT ?= $(abspath $(REPO_ROOT)/../oriented-det)
 
 # Sample image for `make test` / `make test-overlay`
 TEST_IMAGE ?= $(CURDIR)/data/tile.jpg
@@ -46,7 +44,7 @@ help:
 	@echo "Registry: $(if $(strip $(REGISTRY)),$(REGISTRY),(local))"
 	@echo "Image ref: $(IMAGE_REF)"
 	@echo "Image tag: $(IMAGE_TAG)"
-	@echo "ORIENTED_DET_ROOT=$(ORIENTED_DET_ROOT)"
+	@echo "Framework: pip install --upgrade oriented-det"
 	@echo "REPO_ROOT=$(REPO_ROOT)"
 	@echo "TEST_IMAGE=$(TEST_IMAGE)"
 
@@ -91,25 +89,14 @@ deployment-logs:
 DOCKERFILE := $(CURDIR)/Dockerfile
 
 .PHONY: build
-## build: Build Docker image (product-repo context + oriented-det BuildKit context)
+## build: Build Docker image (installs the oriented-det package from the index)
 build:
-	@test -f "$(ORIENTED_DET_ROOT)/pyproject.toml" || { \
-	  echo "Missing $(ORIENTED_DET_ROOT)/pyproject.toml — set ORIENTED_DET_ROOT=/path/to/oriented-det"; \
-	  exit 1; \
-	}
-	docker build --rm -f $(DOCKERFILE) -t $(IMAGE_TAG) \
-	  --build-context oriented-det=$(ORIENTED_DET_ROOT) \
-	  $(REPO_ROOT)
+	docker build --rm -f $(DOCKERFILE) -t $(IMAGE_TAG) $(REPO_ROOT)
 
 .PHONY: build-linux
 ## build-linux: Build for linux/amd64 (e.g. Apple Silicon → Linux)
 build-linux:
-	@test -f "$(ORIENTED_DET_ROOT)/pyproject.toml" || { \
-	  echo "Missing $(ORIENTED_DET_ROOT)/pyproject.toml — set ORIENTED_DET_ROOT=/path/to/oriented-det"; \
-	  exit 1; \
-	}
 	docker buildx build --platform linux/amd64 --rm -f $(DOCKERFILE) -t $(IMAGE_TAG) --load \
-	  --build-context oriented-det=$(ORIENTED_DET_ROOT) \
 	  $(REPO_ROOT)
 
 .PHONY: push

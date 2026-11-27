@@ -1,6 +1,6 @@
 # app
 
-Process that the packaging image runs. `app.py` is the entrypoint. `inference.py` loads the published checkpoint through the oriented-det module (`tools.inference.run_inference_auto`). `v1.py` and `tile_geo_process_api.yaml` are the HTTP API. `predict.py` is the single-tile helper.
+Process that the packaging image runs. `app.py` is the entrypoint. `inference.py` loads the published checkpoint through the installed oriented-det package (`oriented_det.runtime`). `v1.py` and `tile_geo_process_api.yaml` are the HTTP API. `predict.py` is the single-tile helper.
 
 `config.json` and `description.json` are written by `make publish` and gitignored. Weights go in [`weights/`](weights/README.md).
 

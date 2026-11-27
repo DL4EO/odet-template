@@ -1,6 +1,6 @@
 # deploy
 
-Packaging tool for this product. It takes one fine-tuned run and produces a Docker image. The image accepts a tile over HTTP and returns GeoJSON, and it applies the published `production` score floor, NMS, and sliding window. Use [`export/`](../export/README.md) when another program should load `model.onnx`: that bundle slices and runs NMS in Python, and the caller keeps HTTP and GeoJSON. The detector inside this image is the oriented-det module, copied from the source checkout at build time.
+Packaging tool for this product. It takes one fine-tuned run and produces a Docker image. The image accepts a tile over HTTP and returns GeoJSON, and it applies the published `production` score floor, NMS, and sliding window. Use [`export/`](../export/README.md) when another program should load `model.onnx`: that bundle slices and runs NMS in Python, and the caller keeps HTTP and GeoJSON. The detector inside this image is the oriented-det package, installed with `pip install --upgrade` at build time.
 
 | Path | What it is for |
 |------|----------------|
@@ -8,7 +8,7 @@ Packaging tool for this product. It takes one fine-tuned run and produces a Dock
 | [`scripts/`](scripts/README.md) | Publish, describe-payload, and smoke tests |
 | [`data/`](data/README.md) | Sample tile and the JSON / overlay written by `make test` |
 | [`logs/`](logs/README.md) | One log per `make publish` |
-| [`Dockerfile`](Dockerfile) | Image recipe. Framework source comes from a BuildKit context |
+| [`Dockerfile`](Dockerfile) | Image recipe. Installs the oriented-det package from the index |
 | [`Makefile`](Makefile) | `REGISTRY`, `IMAGE_REPOSITORY`, `IMAGE_VERSION`, and the targets below |
 | [`requirements-deploy.txt`](requirements-deploy.txt) | Sanic and the libraries the image adds on top of PyTorch |
 | [`description_overrides.example.json`](description_overrides.example.json) | Author, organization, email. Copy to `description_overrides.json` (gitignored) |
@@ -28,11 +28,11 @@ That writes `app/config.json`, `app/weights/model.pth`, and `app/description.jso
 
 ## 2. Build the image
 
-The Dockerfile installs PyTorch, then copies `pyproject.toml`, `oriented_det/`, and `tools/` from `ORIENTED_DET_ROOT` (default `../oriented-det`) and the published `deploy/app/` tree from this repo.
+The Dockerfile installs PyTorch, then `pip install --upgrade oriented-det`, then copies the published `deploy/app/` tree. A rebuild upgrades the framework package. No checkout is mounted into the build.
 
 ```bash
 cd deploy
-make build          # or: make build ORIENTED_DET_ROOT=/path/to/oriented-det
+make build
 make build-linux    # linux/amd64 from Apple Silicon
 make push           # after docker login, when REGISTRY is set
 ```

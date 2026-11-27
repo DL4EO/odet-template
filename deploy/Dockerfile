@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1.4
 # Packaging image for one fine-tuned run.
 # Build from the product-repo root after `make publish` (config + weights under deploy/app/).
-# The image installs PyTorch, copies the oriented-det module from the BuildKit
-# context, and starts the Sanic process in deploy/app (see deploy/Makefile).
+# The image installs PyTorch, then the oriented-det package from the index
+# (`pip install --upgrade`), and starts the Sanic process in deploy/app.
 
 FROM nvidia/cuda:12.8.0-runtime-ubuntu22.04
 
@@ -27,32 +27,21 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 RUN python3 -m pip install --no-cache-dir --upgrade pip
 
-WORKDIR /opt/oriented-det
+WORKDIR /opt/app
 
 # Install PyTorch first so changes to the library do not invalidate the layer.
 RUN pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cu128
 
-# Install dependencies
-COPY deploy/requirements-deploy.txt ./deploy/requirements-deploy.txt
-RUN pip install --no-cache-dir -r deploy/requirements-deploy.txt
+# Sanic and the other libraries the process imports, then the framework package.
+# --upgrade pulls the current release instead of an editable checkout.
+COPY deploy/requirements-deploy.txt ./requirements-deploy.txt
+RUN pip install --no-cache-dir -r requirements-deploy.txt \
+    && pip install --no-cache-dir --upgrade "oriented-det"
 
-# Install the library from the named BuildKit context (make build --build-context oriented-det=...).
-# This product repo does not vendor oriented-det.
-COPY --from=oriented-det pyproject.toml README.md ./
-COPY --from=oriented-det oriented_det ./oriented_det
-RUN pip install --no-cache-dir -e .
+COPY deploy/app ./
 
-# Copy the tools and the app
-COPY --from=oriented-det tools ./tools
-COPY deploy/app ./deploy/app
-
-# Create a user and set the permissions
 RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin appuser \
-    && chown -R appuser:appuser /opt/oriented-det
-
-ENV PYTHONPATH=/opt/oriented-det
-
-WORKDIR /opt/oriented-det/deploy/app
+    && chown -R appuser:appuser /opt/app
 
 USER appuser
 
