@@ -70,3 +70,4 @@ deploy/logs/*.log
 deploy/data/result.json
 deploy/data/result_overlay.png
 deploy/data/tile.jpg
+demo/out/

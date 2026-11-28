@@ -10,12 +10,12 @@ cd "$DEPLOY_ROOT"
 
 HOST="localhost"
 PORT="8888"
-# Default: deploy/data/tile.jpg; `make test` sets TEST_IMAGE (see deploy/Makefile).
-TILE="${TEST_IMAGE:-data/tile.jpg}"
+# Default: the committed DOTA tile. `make test` sets TEST_IMAGE (see deploy/Makefile).
+TILE="${TEST_IMAGE:-../demo/dota.jpg}"
 
 if [ ! -f "$TILE" ]; then
 	echo "Missing sample tile: $TILE"
-	echo "Copy an image to deploy/data/tile.jpg or run: make test TEST_IMAGE=/path/to/tile.tif"
+	echo "Expected demo/dota.jpg, or run: make test TEST_IMAGE=/path/to/tile.tif"
 	exit 1
 fi
 

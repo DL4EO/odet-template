@@ -7,17 +7,19 @@ ONNX build of a trained run, for a program that loads the network itself. The gr
 | [`onnx/`](onnx/README.md) | Pre-NMS ONNX plus the Python runtime the exporter copies beside it. For ONNX Runtime. |
 
 ```bash
-make -C export export EXPERIMENT=runs/rotated_rtmdet/<timestamp>
+make -C export export
 make -C export zip-onnx
+make export-pretrained
+make infer-dota
 ```
 
-`make export-onnx` from the repo root is the same as `make -C export export`. This tree ships one recipe, under `runs/rotated_rtmdet/`. The exporter still selects the ONNX mode from whatever run folder you pass: `rotated_rtmdet` → `rotated_rtmdet_pre_nms`, `rotated_faster_rcnn` → `faster_rcnn_pre_nms`, `rotated_fcos` → `rotated_fcos_pre_nms`, `oriented_rcnn` → `oriented_rcnn_pre_nms`.
+`make export-onnx` from the repo root is the same as `make -C export export`. With no `EXPERIMENT`, both use the latest `runs/rotated_rtmdet/<timestamp>` when `runs/` and `configs/` contain no other model. Pass `EXPERIMENT=runs/<model>/<timestamp>` once another model is present. `make export-pretrained` exports the Hub RTMDet SS checkpoint instead, using its DOTA sidecar. `make infer-dota` runs that ONNX file on [`../demo/dota.jpg`](../demo/dota.jpg) and writes `demo/out/`. The exporter selects the ONNX mode from the run folder: `rotated_rtmdet` → `rotated_rtmdet_pre_nms`, `rotated_faster_rcnn` → `faster_rcnn_pre_nms`, `rotated_fcos` → `rotated_fcos_pre_nms`, `oriented_rcnn` → `oriented_rcnn_pre_nms`.
 
 Generated `model.onnx`, sidecars, and `export/onnx.zip` are gitignored. The README in `onnx/` stays tracked.
 
 ## TODO
 
-Ultralytics ships a long format list (TensorRT, OpenVINO, CoreML, LiteRT, RKNN, Hailo, and more). This product only adds a format when a consumer cannot load the ONNX file. Rotated NMS stays in the Python sidecar, so a new engine still needs that postprocess unless a later task folds NMS into the graph.
+There are many formats available (TensorRT, OpenVINO, CoreML, LiteRT, RKNN, Hailo, and more). This product only adds a format when a consumer cannot load the ONNX file. Rotated NMS stays in the Python sidecar, so a new engine still needs that postprocess unless a later task folds NMS into the graph.
 
 | | Format | When to add it |
 |---|--------|----------------|

@@ -3,8 +3,8 @@
 # Repository root (parent of deploy/)
 REPO_ROOT := $(abspath $(CURDIR)/..)
 
-# Sample image for `make test` / `make test-overlay`
-TEST_IMAGE ?= $(CURDIR)/data/tile.jpg
+# Sample image for `make test` / `make test-overlay`. The committed DOTA tile.
+TEST_IMAGE ?= $(REPO_ROOT)/demo/dota.jpg
 # Container registry and image (single source of truth for docker build/push and describe "name")
 # REGISTRY empty → local tag is IMAGE_REPOSITORY:VERSION (no registry prefix).
 # Example: REGISTRY=eu.gcr.io/my-project → image eu.gcr.io/my-project/oriented-det-finetune:0.1.0
@@ -14,7 +14,7 @@ IMAGE_VERSION ?= 0.1.0
 IMAGE_REF := $(if $(strip $(REGISTRY)),$(REGISTRY)/$(IMAGE_REPOSITORY),$(IMAGE_REPOSITORY))
 IMAGE_TAG := $(IMAGE_REF):$(IMAGE_VERSION)
 
-# Publish: optional; if empty, publish.sh picks latest runs/<model>/<id>/ with config.json + checkpoints/best_*.pth
+# Publish: optional. Empty means the latest runs/rotated_rtmdet/<id> when that is the only model.
 EXPERIMENT ?=
 # Optional checkpoint filename under EXPERIMENT/checkpoints/ (default: newest best_*.pth)
 CHECKPOINT ?=
@@ -49,7 +49,7 @@ help:
 	@echo "TEST_IMAGE=$(TEST_IMAGE)"
 
 .PHONY: publish
-## publish: Copy config + checkpoint to deploy/app (default: latest run under runs/ with best_*.pth)
+## publish: Copy config + checkpoint to deploy/app (default: latest RTMDet run when it is the only model)
 publish:
 	@chmod +x "$(CURDIR)/scripts/publish.sh"
 	@export DEPLOY_IMAGE_REF="$(IMAGE_REF)"; \

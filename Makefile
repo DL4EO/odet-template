@@ -31,7 +31,8 @@ TRAIN_ENV := ORIENTED_DET_PROJECT_ROOT="$(REPO_ROOT)" \
 
 .PHONY: help check-install train train-multi-gpu wizard lr-finder stats \
 	tensorboard preds metrics eval-val train-preds free-gpu publish \
-	export-onnx zip-onnx
+	publish-pretrained stage-pretrained export-onnx export-pretrained \
+	infer-dota zip-onnx
 
 .DEFAULT_GOAL := help
 
@@ -55,8 +56,11 @@ help:
 	@echo ""
 	@echo "Other:"
 	@echo "  make tensorboard            Logdir: runs/"
-	@echo "  make publish                Package a run into deploy/app (EXPERIMENT= optional)"
-	@echo "  make export-onnx            Pre-NMS ONNX (see export/README.md)"
+	@echo "  make publish                Package a run into deploy/app (default: latest RTMDet run)"
+	@echo "  make publish-pretrained     Package the Hub RTMDet SS checkpoint (no fine-tune)"
+	@echo "  make export-onnx            Pre-NMS ONNX (default: latest RTMDet run)"
+	@echo "  make export-pretrained      ONNX of the Hub RTMDet SS checkpoint"
+	@echo "  make infer-dota             Run that ONNX on demo/dota.jpg"
 	@echo "  make zip-onnx               export/onnx.zip"
 	@echo "  make free-gpu"
 	@echo ""
@@ -149,8 +153,22 @@ free-gpu:
 publish:
 	$(MAKE) -C "$(REPO_ROOT)/deploy" publish EXPERIMENT="$(EXPERIMENT)" CHECKPOINT="$(CHECKPOINT)"
 
+stage-pretrained:
+	@cd "$(REPO_ROOT)" && ORIENTED_DET_PROJECT_ROOT="$(REPO_ROOT)" \
+		$(PYTHON_FOR_MAKE) scripts/stage_pretrained.py
+
+publish-pretrained: stage-pretrained
+	$(MAKE) -C "$(REPO_ROOT)/deploy" publish \
+		EXPERIMENT=runs/rotated_rtmdet/pretrained CHECKPOINT=best_pretrained.pth
+
 export-onnx:
 	$(MAKE) -C "$(REPO_ROOT)/export" export $(if $(EXPERIMENT),EXPERIMENT=$(EXPERIMENT),) $(if $(CHECKPOINT),CHECKPOINT=$(CHECKPOINT),)
+
+export-pretrained: stage-pretrained
+	$(MAKE) -C "$(REPO_ROOT)/export" export EXPERIMENT=runs/rotated_rtmdet/pretrained
+
+infer-dota:
+	$(MAKE) -C "$(REPO_ROOT)/export" infer-dota
 
 zip-onnx:
 	$(MAKE) -C "$(REPO_ROOT)/export" zip-onnx

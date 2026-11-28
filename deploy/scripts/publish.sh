@@ -1,58 +1,16 @@
 #!/usr/bin/env bash
 # Copy experiment config.json and checkpoint into deploy/app for Docker. Append deploy/logs/publish-*.log.
-# If EXPERIMENT is empty, uses the latest run under runs/<model>/<timestamp>/
-# (by the YYYYMMDD-HHMMSS directory name) that has config.json, checkpoints/,
-# and at least one best_*.pth. Editing an older config.json does not change the order.
+# If EXPERIMENT is empty, scripts/resolve_experiment.sh prints the latest
+# runs/rotated_rtmdet/<timestamp> when that is the only model in runs/ and configs/.
 set -euo pipefail
 
 REPO_ROOT="${1:?repo root}"
 EXPERIMENT="${2:-}"
 CHECKPOINT="${3:-}"
 
-find_latest_experiment() {
-  local repo="$1"
-  local runs="$repo/runs"
-  if [[ ! -d "$runs" ]]; then
-    echo "error: missing directory $runs" >&2
-    return 1
-  fi
-  local best_dir="" best_id="" best_t=0 d t name
-  while IFS= read -r -d '' d; do
-    [[ -f "$d/config.json" ]] || continue
-    [[ -d "$d/checkpoints" ]] || continue
-    # Default checkpoint resolution uses best_*.pth; only consider runs that have one
-    if ! ls "$d/checkpoints"/best_*.pth >/dev/null 2>&1; then
-      continue
-    fi
-    name="$(basename "$d")"
-    if [[ "$name" =~ ^[0-9]{8}-[0-9]{6}$ ]]; then
-      if [[ -z "$best_id" || "$name" > "$best_id" ]]; then
-        best_id=$name
-        best_dir=$d
-      fi
-      continue
-    fi
-    # Untimestamped folder: only wins when no YYYYMMDD-HHMMSS run qualifies.
-    if [[ -n "$best_id" ]]; then
-      continue
-    fi
-    t=$(stat -c %Y "$d/config.json" 2>/dev/null || stat -f %m "$d/config.json")
-    if (( t > best_t )); then
-      best_t=$t
-      best_dir=$d
-    fi
-  done < <(find "$runs" -mindepth 2 -maxdepth 2 -type d -print0 2>/dev/null)
-  if [[ -z "$best_dir" ]]; then
-    echo "error: no experiment under $runs with config.json, checkpoints/best_*.pth" >&2
-    echo "  hint: run training or set EXPERIMENT=runs/<model>/<id> or CHECKPOINT= for a specific .pth" >&2
-    return 1
-  fi
-  printf '%s\n' "$best_dir"
-}
-
 if [[ -z "$EXPERIMENT" ]]; then
-  EXP_ABS="$(find_latest_experiment "$REPO_ROOT")"
-  echo "publish: using latest experiment (by run id): $EXP_ABS" >&2
+  EXP_ABS="$(bash "$REPO_ROOT/scripts/resolve_experiment.sh" "$REPO_ROOT")"
+  echo "publish: using default RTMDet experiment: $EXP_ABS" >&2
 else
   EXP_ABS="$(cd "$REPO_ROOT" && cd "$EXPERIMENT" && pwd)"
 fi

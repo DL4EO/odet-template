@@ -30,24 +30,33 @@ MODE ?=
 ONNX_DIR := $(CURDIR)/onnx
 ONNX_ZIP := $(CURDIR)/onnx.zip
 
-.PHONY: help export zip-onnx
+.PHONY: help export infer-dota zip-onnx
+
+DEMO_DIR := $(REPO_ROOT)/demo
 
 help:
 	@echo "export (python: $(PYTHON))"
 	@echo "  make export           pre-NMS ONNX → $(ONNX_DIR)/model.onnx"
+	@echo "  make infer-dota       run $(ONNX_DIR)/model.onnx on $(DEMO_DIR)/dota.jpg"
 	@echo "  make zip-onnx         $(ONNX_ZIP) from $(ONNX_DIR)/"
 	@echo ""
-	@echo "Required: EXPERIMENT=runs/<model>/<timestamp>"
+	@echo "EXPERIMENT defaults to the latest runs/rotated_rtmdet/<timestamp>"
+	@echo "when that is the only model in runs/ and configs/."
+	@echo "Otherwise set EXPERIMENT=runs/<model>/<timestamp>"
 	@echo "Optional: CHECKPOINT=runs/.../checkpoints/best_mAP_0.65.pth"
 	@echo "          HEIGHT=$(HEIGHT) WIDTH=$(WIDTH) DEVICE=$(DEVICE) OPSET=$(OPSET)"
 	@echo "          MODE=rotated_rtmdet_pre_nms   (otherwise chosen from the experiment model)"
 
 # Sets EXP_ABS, CFG, CKPT, EXPORT_MODE.
 define RESOLVE
-	test -n "$(EXPERIMENT)" || { echo "Set EXPERIMENT=runs/<model>/<timestamp>"; exit 1; }; \
-	EXP="$(EXPERIMENT)"; EXP="$${EXP%/}"; \
-	case "$$EXP" in /*) EXP_ABS="$$EXP" ;; *) EXP_ABS="$(REPO_ROOT)/$$EXP" ;; esac; \
-	[ -d "$$EXP_ABS" ] || { echo "Experiment not found: $$EXP_ABS"; exit 1; }; \
+	if [ -z "$(EXPERIMENT)" ]; then \
+		EXP_ABS=$$(bash "$(REPO_ROOT)/scripts/resolve_experiment.sh" "$(REPO_ROOT)"); \
+		echo "export: using default RTMDet experiment: $$EXP_ABS"; \
+	else \
+		EXP="$(EXPERIMENT)"; EXP="$${EXP%/}"; \
+		case "$$EXP" in /*) EXP_ABS="$$EXP" ;; *) EXP_ABS="$(REPO_ROOT)/$$EXP" ;; esac; \
+		[ -d "$$EXP_ABS" ] || { echo "Experiment not found: $$EXP_ABS"; exit 1; }; \
+	fi; \
 	CFG="$$EXP_ABS/config.json"; \
 	[ -f "$$CFG" ] || { echo "Missing $$CFG"; exit 1; }; \
 	if [ -n "$(CHECKPOINT)" ]; then \
@@ -91,6 +100,14 @@ export:
 	echo "  ckpt=$$CKPT"; \
 	echo "  mode=$$EXPORT_MODE opset=$(OPSET) → $(ONNX_DIR)/model.onnx"; \
 	$(call RUN_EXPORT,$(ONNX_DIR)/model.onnx,$(OPSET))
+
+infer-dota:
+	@test -f "$(ONNX_DIR)/model.onnx" || { echo "Missing $(ONNX_DIR)/model.onnx — run: make export-pretrained"; exit 1; }
+	@test -f "$(DEMO_DIR)/dota.jpg" || { echo "Missing $(DEMO_DIR)/dota.jpg"; exit 1; }
+	cd "$(REPO_ROOT)" && $(PYTHON) -m export infer \
+		--onnx "$(ONNX_DIR)/model.onnx" \
+		--images "$(DEMO_DIR)" \
+		--output "$(DEMO_DIR)/out"
 
 zip-onnx:
 	@test -f "$(ONNX_DIR)/model.onnx" || { echo "Missing $(ONNX_DIR)/model.onnx — run: make export"; exit 1; }

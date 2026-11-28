@@ -17,12 +17,15 @@ Packaging tool for this product. It takes one fine-tuned run and produces a Dock
 
 ## 1. Publish a run into the image context
 
-From `deploy/` (or `make publish` at the repo root). With no arguments, the newest `runs/<model>/<timestamp>/` that has `checkpoints/best_*.pth` is copied.
+From `deploy/` (or `make publish` at the repo root). With no arguments, the newest `runs/rotated_rtmdet/<timestamp>/` that has `checkpoints/best_*.pth` is copied, and only when `runs/` and `configs/` contain no other model. Add another model and the command asks for `EXPERIMENT=`.
 
 ```bash
 make publish
 make publish EXPERIMENT=runs/rotated_rtmdet/<timestamp> CHECKPOINT=best_mAP_0.50.pth
+make publish-pretrained
 ```
+
+`make publish-pretrained` (from the product root) downloads `hf://rotated_rtmdet_dota_le90_3x` and publishes that checkpoint with its DOTA sidecar. Use it to see the 15 DOTA classes before a fine-tune. It does not use `configs/rotated_rtmdet/finetune.json`.
 
 That writes `app/config.json`, `app/weights/model.pth`, and `app/description.json`. The image serves the published `production` block (score floor, NMS, sliding window). `description.json` takes `requirements.overlap_size` from `production.overlap_pixels` and `requirements.tile_size.optimal` from `preprocessing.target_size`. Ground resolution stays on each request. It is not a field of the recipe. Edit the recipe, then publish again.
 
@@ -42,8 +45,8 @@ make push           # after docker login, when REGISTRY is set
 ```bash
 make serve          # GPU, host 8888 → container 8080
 make serve-cpu
-# Put a tile at data/tile.jpg first, or pass TEST_IMAGE=/path/to/tile.tif.
-make test           # health, POST that tile, write data/result_overlay.png
+make test           # health, POST demo/dota.jpg, write data/result_overlay.png
+# make test TEST_IMAGE=/path/to/tile.tif
 ```
 
 The container listens on port 8080. `GET /api/v1/health` and `GET /api/v1/describe` are the probes. `POST /api/v1/process` takes a tile and returns a GeoJSON `FeatureCollection`.

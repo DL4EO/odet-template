@@ -15,6 +15,8 @@ Template for a product on [oriented-det](https://github.com/DL4EO/oriented-det).
 | [`predictions/`](predictions/README.md) | Validation outputs from `make preds` |
 | [`export/`](export/README.md) | ONNX file for a program that already runs inference |
 | [`deploy/`](deploy/README.md) | Docker image that serves tiles over HTTP |
+| [`demo/`](demo/README.md) | One DOTA tile used to try export and deploy before a fine-tune |
+| [`scripts/`](scripts/README.md) | Chooses the default RTMDet run, and stages the Hub checkpoint |
 
 ## ONNX or Docker
 
@@ -102,7 +104,17 @@ make wizard
 make train
 make eval-val
 make publish
-make export-onnx EXPERIMENT=runs/rotated_rtmdet/<timestamp>
+make export-onnx
 ```
 
-`make publish` fills `deploy/app/` from the newest run. `make -C deploy build` then generates the image, installing the oriented-det package from the index and copying that published tree. Copy a tile to `deploy/data/tile.jpg` (or pass `TEST_IMAGE=`) before `make -C deploy test`.
+`make publish` and `make export-onnx` use the latest `runs/rotated_rtmdet/<timestamp>` when `runs/` and `configs/` contain no other model. Once another model is added, set `EXPERIMENT=runs/<model>/<timestamp>`.
+
+To try the detector before any fine-tune, publish or export the Hub RTMDet SS checkpoint (`hf://rotated_rtmdet_dota_le90_3x`, the 15 DOTA classes). That path uses the checkpoint sidecar, not `finetune.json`, because the fine-tune recipe replaces the classifier.
+
+```bash
+make publish-pretrained
+make export-pretrained
+make infer-dota
+```
+
+`make -C deploy build` then generates the image, installing the oriented-det package from the index and copying that published tree. `make -C deploy test` posts [`demo/dota.jpg`](demo/dota.jpg). Pass `TEST_IMAGE=` to post a different tile.
